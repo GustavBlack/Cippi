@@ -272,6 +272,10 @@ async function openOverlay() {
     soundNative: false,
     quickLanguages: Array.isArray(saved.quickLanguages) ? saved.quickLanguages.slice() : [],
     translation: null,
+    backTranslation: null,
+    backStatus: 'idle',
+    attempt: 0,
+    runId: 0,
     status: 'idle'
   };
 
@@ -355,9 +359,15 @@ function buildOverlay() {
     '<div class="cipy-result" hidden>',
     '  <div class="cipy-result-head"><span class="cipy-eyebrow">Translation</span></div>',
     '  <div class="cipy-result-body"></div>',
+    '  <div class="cipy-back">',
+    '    <div class="cipy-back-head"><span class="cipy-eyebrow">Back translation</span></div>',
+    '    <div class="cipy-back-body" hidden></div>',
+    '    <div class="cipy-back-status" hidden></div>',
+    '  </div>',
     '  <div class="cipy-result-actions">',
     '    <button class="tm-btn tm-btn--primary" type="button" data-action="insert">Insert</button>',
     '    <button class="tm-btn" type="button" data-action="copy">Copy</button>',
+    '    <button class="tm-btn" type="button" data-action="regenerate">Regenerate</button>',
     '  </div>',
     '</div>'
   ].join('');
@@ -373,6 +383,8 @@ function buildOverlay() {
   ui.status = overlay.querySelector('.cipy-status');
   ui.result = overlay.querySelector('.cipy-result');
   ui.resultBody = overlay.querySelector('.cipy-result-body');
+  ui.backBody = overlay.querySelector('.cipy-back-body');
+  ui.backStatus = overlay.querySelector('.cipy-back-status');
   ui.langInput.value = draft.language || '';
 
   overlay.addEventListener('click', handleOverlayClick);
@@ -410,6 +422,7 @@ function handleOverlayClick(e) {
     return;
   }
   if (action === 'translate') { doTranslate(); return; }
+  if (action === 'regenerate') { regenerateTranslation(); return; }
   if (action === 'insert') { insertTranslation(); return; }
   if (action === 'copy') { copyTranslation(actionEl); return; }
   if (action === 'quick') { setLanguage(actionEl.getAttribute('data-lang')); return; }
@@ -616,24 +629,48 @@ function setStatus(msg, isError) {
 function resetResult() {
   if (ui.result) { ui.result.classList.remove('is-open'); ui.result.hidden = true; }
   if (ui.resultBody) ui.resultBody.textContent = '';
+  clearBack();
   draft.translation = null;
+  draft.attempt = 0;
   draft.status = 'idle';
   if (ui.translateBtn) { ui.translateBtn.textContent = 'Translate'; ui.translateBtn.disabled = !draft.tone; }
   setStatus(null);
 }
 
+function setBackStatus(msg, isError) {
+  if (!ui.backStatus) return;
+  if (!msg) { ui.backStatus.hidden = true; ui.backStatus.textContent = ''; ui.backStatus.className = 'cipy-back-status'; return; }
+  ui.backStatus.hidden = false;
+  ui.backStatus.textContent = msg;
+  ui.backStatus.className = 'cipy-back-status ' + (isError ? 'is-error' : 'is-info');
+}
+
+function clearBack() {
+  if (ui.backBody) { ui.backBody.textContent = ''; ui.backBody.hidden = true; }
+  setBackStatus(null, false);
+  if (draft) { draft.backTranslation = null; draft.backStatus = 'idle'; }
+}
+
 /* ------------------------------------------------------------------ */
 /* Translation (compose flow)                                         */
 /* ------------------------------------------------------------------ */
+function regenerateTranslation() {
+  if (!draft || draft.status === 'loading') return;
+  draft.attempt += 1;
+  doTranslate();
+}
+
 async function doTranslate() {
   if (!draft.tone) { setStatus('Pick a tone first.', true); return; }
   const lang = (ui.langInput.value || '').trim();
   if (!lang) { setStatus('Set a target language first.', true); ui.langInput.focus(); return; }
   draft.language = lang;
   draft.status = 'loading';
+  const runId = ++draft.runId;
   setStatus('Translating...', false);
   if (ui.result) { ui.result.classList.remove('is-open'); ui.result.hidden = true; }
   if (ui.resultBody) ui.resultBody.textContent = '';
+  clearBack();
   ui.translateBtn.disabled = true;
   ui.translateBtn.textContent = 'Translating...';
   try {
@@ -643,8 +680,10 @@ async function doTranslate() {
       text: draft.text,
       targetLanguage: lang,
       tone: draft.tone,
-      soundNative: draft.soundNative === true
+      soundNative: draft.soundNative === true,
+      attempt: draft.attempt
     });
+    if (!draft || draft.runId !== runId) return;
     if (!result || !result.ok) {
       const err = (result && result.error) || 'Could not translate.';
       draft.status = 'error';
@@ -661,12 +700,47 @@ async function doTranslate() {
     setStatus(null);
     ui.translateBtn.textContent = 'Translate';
     ui.translateBtn.disabled = false;
+    positionOverlay();
+    requestBackTranslation(runId, result.text);
   } catch (e) {
+    if (!draft || draft.runId !== runId) return;
     draft.status = 'error';
     setStatus(String(e && e.message ? e.message : e), true);
     ui.translateBtn.textContent = 'Translate';
     ui.translateBtn.disabled = !draft.tone;
   }
+}
+
+/* A second, non-blocking request: the translation read back in the
+   original language, so the reader can check nothing shifted. */
+async function requestBackTranslation(runId, translation) {
+  if (!draft || draft.runId !== runId) return;
+  draft.backStatus = 'loading';
+  setBackStatus('Translating back to check the meaning...', false);
+  let result = null;
+  try {
+    result = await chrome.runtime.sendMessage({
+      type: 'cipy:request_translate',
+      mode: 'back',
+      text: translation,
+      original: draft.text
+    });
+  } catch (e) {
+    result = null;
+  }
+  if (!draft || draft.runId !== runId) return;
+  if (!result || !result.ok) {
+    draft.backStatus = 'error';
+    setBackStatus('Could not translate back. The translation above is still ready to insert.', true);
+    positionOverlay();
+    return;
+  }
+  draft.backStatus = 'done';
+  draft.backTranslation = result.text;
+  ui.backBody.textContent = result.text;
+  ui.backBody.hidden = false;
+  setBackStatus(null, false);
+  positionOverlay();
 }
 
 function dispatchInput(el) {

@@ -110,6 +110,28 @@ async function main() {
   // 5. Humanize must be present regardless of sound native
   check('humanize rule present without sound native', /humanize/i.test(p2), p2);
 
+  // 5b. Retry: the fresh-wording rule appears only when attempt > 0
+  s = makeSandbox();
+  await send(s, { type: 'cipy:request_translate', mode: 'compose', text: 'Hello there.', targetLanguage: 'German', tone: 'casual', soundNative: false, attempt: 0 });
+  check('no retry rule on the first attempt', !/This is a retry/.test(lastPrompt(s)), lastPrompt(s));
+  await send(s, { type: 'cipy:request_translate', mode: 'compose', text: 'Hello there.', targetLanguage: 'German', tone: 'casual', soundNative: false, attempt: 2 });
+  check('retry rule present on a later attempt', /This is a retry/.test(lastPrompt(s)), lastPrompt(s));
+
+  // 5c. Back translation: no target language needed, original and translation both sent
+  s = makeSandbox();
+  const r5 = await send(s, { type: 'cipy:request_translate', mode: 'back', text: 'Hallo Welt.', original: 'Hello world.' });
+  check('back mode replies ok without a target language', r5.ok, JSON.stringify(r5));
+  const p5 = lastPrompt(s);
+  const user5 = lastRequestBody(s).messages.filter((m) => m.role === 'user').map((m) => m.content).join('\n');
+  check('back mode detects the original language', /Detect the language of the original/.test(p5), p5);
+  check('back mode has no target-language rule', !/This is the target language/.test(p5), p5);
+  check('back mode user message holds original and translation', user5.includes('Hello world.') && user5.includes('Hallo Welt.'), user5);
+
+  // 5d. Back translation without an original text is an error
+  s = makeSandbox();
+  const r5b = await send(s, { type: 'cipy:request_translate', mode: 'back', text: 'Hallo Welt.' });
+  check('back mode without original text returns error', r5b.ok === false && /original/i.test(r5b.error), JSON.stringify(r5b));
+
   // 6. Error paths: missing model
   s = makeSandbox({ settings: { endpoint: 'http://127.0.0.1:11434/v1/chat/completions', model: '', apiKey: '', defaultLanguage: 'German' } });
   const r6 = await send(s, { type: 'cipy:request_translate', mode: 'page', text: 'Hello there.', targetLanguage: 'German', tone: null, soundNative: false });

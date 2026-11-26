@@ -182,7 +182,24 @@
   font: 400 13px/1.55 var(--tm-font-body);
 }
 .cipy-result-actions { display: flex; gap: 8px; margin-top: 10px; }
-.cipy-result-actions .tm-btn { flex: 1; }
+.cipy-result-actions .tm-btn { flex: 1; padding-left: 8px; padding-right: 8px; }
+
+/* Back translation: the result read back in the original language. */
+.cipy-back { margin-top: 8px; padding-top: 8px; border-top: 1px solid var(--tm-line-soft); }
+.cipy-back-head { margin-bottom: 6px; }
+.cipy-back-body {
+  max-height: 120px; overflow-y: auto;
+  white-space: pre-wrap; word-break: break-word;
+  padding: 8px 12px;
+  border: 1px solid var(--tm-line-soft); border-radius: var(--tm-r);
+  background: transparent; color: var(--tm-text-dim);
+  font: 400 12.5px/1.5 var(--tm-font-body);
+}
+.cipy-back-status {
+  color: var(--tm-text-faint);
+  font: 400 11.5px/1.45 var(--tm-font-body);
+}
+.cipy-back-status.is-error { color: var(--tm-error); }
 
 /* Toast */
 .cipy-toast { pointer-events: none; }

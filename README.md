@@ -14,7 +14,7 @@ Cippi is a homage to the Cippi of Melqart.
 - **A language field** with semi-autocomplete as you type, plus a "+" on every suggestion to add it to the quick languages.
 - **Tone pills**: Formal, Technical and Casual.
 - **A Sound Native toggle** at the right end of the tone row.
-- **Translate**: when the translation is ready, **Insert** replaces the selection in the text field (the text is applied and the window closes), and **Copy** copies the text to the clipboard.
+- **Translate**: the translation appears in the window. Below it, a **Back translation** shows the result read back into the language you wrote in, so you can check that the meaning held. **Insert** replaces the selection in the text field (the text is applied and the window closes), **Copy** copies the text to the clipboard, and **Regenerate** asks for a fresh wording with the same language, tone and Sound Native setting.
 
 Every translation, in both modes, is written with the same rules: no em dashes or other LLM-style symbols (asterisks, ellipses, decorative punctuation), humanized writing, and when Sound Native is on in the compose window, the target language is treated as the main consideration so the text sounds native to it.
 
@@ -56,7 +56,7 @@ Select text, right-click, choose "Cippi Translate". The selected text is replace
 
 ### Adjusting your message
 
-Select the text you typed in a text field, right-click, choose "Cippi Translate". The window appears with your quick languages on top, the language field, the tone pills and the Sound Native toggle. Set the language, pick a tone, toggle Sound Native if you want the text to sound like a native speaker, then press Translate. The translation appears in the window; Insert places it in the text field, replacing the selection. Copy copies it to the clipboard.
+Select the text you typed in a text field, right-click, choose "Cippi Translate". The window appears with your quick languages on top, the language field, the tone pills and the Sound Native toggle. Set the language, pick a tone, toggle Sound Native if you want the text to sound like a native speaker, then press Translate. The translation appears in the window, and under it a back translation in your own language; if the meaning drifted, press Regenerate for another wording with the same settings. Insert places the translation in the text field, replacing the selection. Copy copies it to the clipboard.
 
 ### Settings (the Cippi popup)
 

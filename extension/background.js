@@ -43,14 +43,26 @@ chrome.contextMenus.onClicked.addListener((info, tab) => {
 
 /* ---- prompt construction ---------------------------------------------- */
 
-function buildSystemPrompt({ mode, targetLanguage, tone, soundNative }) {
+function buildSystemPrompt({ mode, targetLanguage, tone, soundNative, attempt }) {
+  const lang = (targetLanguage || "").trim();
+
+  if (mode === "back") {
+    return [
+      "You translate a translation back into the language of the original text, so the reader can check that the meaning was kept.",
+      "You output only the back translation: no preamble, no commentary, no quotation marks, no labels.",
+      "Rules:",
+      "1. The user message holds an original text and a translation of it. Detect the language of the original text, then translate the translation back into that language.",
+      "2. Keep the meaning faithful and the wording plain. This is a meaning check, not a rewrite.",
+      '3. No symbol decoration. Never use em dashes, en dashes, asterisks, hashtags, ellipses or any decorative punctuation. Use plain commas, periods, colons and parentheses.'
+    ].join("\n");
+  }
+
   const lines = [
     "You translate text. You output only the translation: no preamble, no commentary, no quotation marks, no labels.",
     "Rules:",
     '1. No symbol decoration. Never use em dashes, en dashes, asterisks, hashtags, ellipses or any decorative punctuation. Use plain commas, periods, colons and parentheses.',
     "2. Humanize: make the writing feel written by a person, not by a machine. Natural word choices, natural sentence flow, nothing robotic or templated."
   ];
-  const lang = (targetLanguage || "").trim();
   if (mode === "compose") {
     if (lang) lines.push("3. Translate into " + lang + ". This is the target language.");
     if (tone === "formal") lines.push("4. Write in a formal tone: precise, respectful, polished.");
@@ -59,6 +71,9 @@ function buildSystemPrompt({ mode, targetLanguage, tone, soundNative }) {
     if (soundNative) {
       lines.push("5. Sound native: make the translation sound like it was written by a native speaker of " + (lang || "the target language") + ". Take the target language as the main consideration: natural grammar, natural rhythm, natural word and phrase choices.");
     }
+    if (Number(attempt) > 0) {
+      lines.push("6. This is a retry. Write a fresh wording that differs from earlier attempts, while keeping the same meaning, the same tone and the same target language.");
+    }
   } else {
     if (lang) lines.push("3. Translate into " + lang + ". This is the target language.");
   }
@@ -66,7 +81,7 @@ function buildSystemPrompt({ mode, targetLanguage, tone, soundNative }) {
 }
 
 async function handleTranslate(msg) {
-  const { mode, text, targetLanguage, tone, soundNative } = msg;
+  const { mode, text, targetLanguage, tone, soundNative, original, attempt } = msg;
   const settings = await getSettings();
   const lang = (targetLanguage || "").trim();
 
@@ -76,8 +91,15 @@ async function handleTranslate(msg) {
   if (!settings.model) {
     return { ok: false, error: "Set a model in the Cippi popup first." };
   }
-  if (!lang) {
+  if (mode !== "back" && !lang) {
     return { ok: false, error: "Set a target language first." };
+  }
+  let userContent = text;
+  if (mode === "back") {
+    if (typeof original !== "string" || !original.trim()) {
+      return { ok: false, error: "There is no original text to compare against." };
+    }
+    userContent = "Original:\n" + original.trim() + "\n\nTranslation:\n" + text.trim();
   }
   let url;
   try {
@@ -86,7 +108,13 @@ async function handleTranslate(msg) {
     return { ok: false, error: "The endpoint URL in the Cippi popup is not valid." };
   }
 
-  const system = buildSystemPrompt({ mode, targetLanguage: lang, tone: tone || null, soundNative: soundNative === true });
+  const system = buildSystemPrompt({
+    mode,
+    targetLanguage: lang,
+    tone: tone || null,
+    soundNative: soundNative === true,
+    attempt: Number(attempt) || 0
+  });
   const headers = { "Content-Type": "application/json" };
   if (settings.apiKey) headers["Authorization"] = "Bearer " + settings.apiKey;
 
@@ -99,7 +127,7 @@ async function handleTranslate(msg) {
         model: settings.model,
         messages: [
           { role: "system", content: system },
-          { role: "user", content: text }
+          { role: "user", content: userContent }
         ],
         temperature: 0.6
       })
