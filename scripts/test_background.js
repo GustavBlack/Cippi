@@ -31,27 +31,40 @@ function makeSandbox(storeOverrides) {
       runtime: {
         onInstalled: { addListener: () => {} },
         onMessage: {
-          addListener: (fn) => { sandbox._handler = fn; }
+          addListener: (fn) => { sandbox._handlers.push(fn); }
         }
       },
       contextMenus: { removeAll: () => Promise.resolve(), create: () => {}, onClicked: { addListener: () => {} } },
       storage: {
         local: {
           get: async () => store,
-          set: async () => {}
+          set: async (obj) => { sandbox._sets.push(obj); Object.assign(store, obj); }
         }
       }
     },
     calls: calls,
     fetch: async (url, opts) => {
-      calls.push({ url, opts });
+      const target = String(url);
+      calls.push({ url: target, opts });
+      const isModelList = /\/models$/.test(target) && (!opts || !opts.method || opts.method === 'GET');
+      if (isModelList) {
+        const ids = sandbox._models || ['test-model'];
+        return new Response(JSON.stringify({ object: 'list', data: ids.map((id) => ({ id })) }), { status: 200, headers: { 'Content-Type': 'application/json' } });
+      }
       if (sandbox._fail) return new Response('not json', { status: 200, headers: { 'Content-Type': 'application/json' } });
+      let model = '';
+      try { model = JSON.parse(opts.body).model; } catch (e) {}
+      if ((sandbox._rejectModels || []).indexOf(model) !== -1) {
+        return new Response(JSON.stringify({ error: 'model "' + model + '" not found, try pulling it first' }), { status: 404, headers: { 'Content-Type': 'application/json' } });
+      }
       return new Response(JSON.stringify({ choices: [{ message: { content: 'translated reply.' } }] }), { status: 200, headers: { 'Content-Type': 'application/json' } });
     },
     Response: globalThis.Response,
     URL: globalThis.URL,
     console: console
   };
+  sandbox._sets = [];
+  sandbox._handlers = [];
   sandbox._store = store;
   vm.createContext(sandbox);
   vm.runInContext(CODE, sandbox);
@@ -60,7 +73,18 @@ function makeSandbox(storeOverrides) {
 
 function send(sandbox, msg) {
   return new Promise((resolve, reject) => {
-    sandbox._handler(msg, {}, (r) => resolve(r));
+    let settled = false;
+    const done = (r) => { if (!settled) { settled = true; resolve(r); } };
+    let claimed = false;
+    for (const handler of sandbox._handlers) {
+      try {
+        if (handler(msg, {}, done)) claimed = true;
+      } catch (e) {
+        reject(e);
+        return;
+      }
+    }
+    if (!claimed) done(undefined);
   });
 }
 
@@ -132,16 +156,40 @@ async function main() {
   const r5b = await send(s, { type: 'cipy:request_translate', mode: 'back', text: 'Hallo Welt.' });
   check('back mode without original text returns error', r5b.ok === false && /original/i.test(r5b.error), JSON.stringify(r5b));
 
-  // 6. Error paths: missing model
+  // 6. Error paths: no model set, several served
   s = makeSandbox({ settings: { endpoint: 'http://127.0.0.1:11434/v1/chat/completions', model: '', apiKey: '', defaultLanguage: 'German' } });
+  s._models = ['model-a', 'model-b'];
   const r6 = await send(s, { type: 'cipy:request_translate', mode: 'page', text: 'Hello there.', targetLanguage: 'German', tone: null, soundNative: false });
-  check('missing model returns error', r6.ok === false && /model/i.test(r6.error), JSON.stringify(r6));
+  check('no model set and several served returns error', r6.ok === false && /model/i.test(r6.error), JSON.stringify(r6));
 
   // 7. Error paths: non-JSON reply
   s = makeSandbox();
   s._fail = true;
   const r7 = await send(s, { type: 'cipy:request_translate', mode: 'page', text: 'Hello there.', targetLanguage: 'German', tone: null, soundNative: false });
   check('non-JSON reply returns error', r7.ok === false && /not JSON/i.test(r7.error), JSON.stringify(r7));
+
+  // 8. Model discovery: GET <base>/models, ids from data[].id
+  s = makeSandbox();
+  const r8 = await send(s, { type: 'cipy:list_models', endpoint: 'http://127.0.0.1:11434/v1/chat/completions', apiKey: '' });
+  check('served models are listed', r8.ok && r8.models.length === 1 && r8.models[0] === 'test-model', JSON.stringify(r8));
+  check('model list is read from the endpoint base', /\/v1\/models$/.test(String(calls[calls.length - 1].url)), String(calls[calls.length - 1].url));
+
+  // 9. A model id the endpoint no longer serves: probe, retry, remember
+  s = makeSandbox();
+  s._models = ['qwen2.5:7b', 'qwen2.5-coder:7b'];
+  s._rejectModels = ['test-model'];
+  const r9 = await send(s, { type: 'cipy:request_translate', mode: 'page', text: 'Hello there.', targetLanguage: 'German', tone: null, soundNative: false });
+  const chatBodies = calls.filter((c) => c.opts && c.opts.method === 'POST').map((c) => JSON.parse(c.opts.body));
+  const retried = chatBodies[chatBodies.length - 1];
+  check('a stale model id falls back to a served one', r9.ok, JSON.stringify(r9));
+  check('the retry uses a served model id', s._models.indexOf(retried.model) !== -1, retried.model);
+  check('the new model id is saved', s._sets.some((x) => x.settings && x.settings.model === retried.model), JSON.stringify(s._sets));
+
+  // 10. No model set and exactly one served: assign it
+  s = makeSandbox({ settings: { endpoint: 'http://127.0.0.1:11434/v1/chat/completions', model: '', apiKey: '', defaultLanguage: 'German' } });
+  s._models = ['only-model'];
+  const r10 = await send(s, { type: 'cipy:request_translate', mode: 'page', text: 'Hello there.', targetLanguage: 'German', tone: null, soundNative: false });
+  check('a single served model is assigned automatically', r10.ok && s._sets.some((x) => x.settings && x.settings.model === 'only-model'), JSON.stringify(r10));
 
   for (const t of tests) console.log((t.ok ? 'PASS' : 'FAIL') + ' - ' + t.name);
   if (failures) { console.error(failures + ' check(s) failed'); process.exit(1); }

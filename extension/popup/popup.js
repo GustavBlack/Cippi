@@ -11,6 +11,9 @@ const DEFAULTS = {
 const form = document.getElementById('settings-form');
 const endpointInput = document.getElementById('endpoint');
 const modelInput = document.getElementById('model');
+const modelSelect = document.getElementById('model-select');
+const modelHint = document.getElementById('model-hint');
+const detectBtn = document.getElementById('detect-btn');
 const apiKeyInput = document.getElementById('apiKey');
 const langInput = document.getElementById('defaultLanguage');
 const statusEl = document.getElementById('status');
@@ -19,6 +22,7 @@ const quickChipsEl = document.getElementById('quick-chips');
 const quickCountEl = document.getElementById('quick-count');
 
 let current = { settings: { ...DEFAULTS }, quickLanguages: [] };
+let probedEndpoint = '';
 
 function showStatus(msg, kind) {
   if (!msg) { statusEl.hidden = true; statusEl.textContent = ''; statusEl.className = 'tm-hint cipy-status'; return; }
@@ -64,6 +68,76 @@ function renderQuickLanguages() {
   }
 }
 
+function fillModelSelect(models, currentModel) {
+  modelSelect.innerHTML = '';
+  if (!models.length) { modelSelect.hidden = true; return; }
+  const head = document.createElement('option');
+  head.value = '';
+  head.textContent = models.length + ' models served';
+  modelSelect.appendChild(head);
+  for (const id of models) {
+    const opt = document.createElement('option');
+    opt.value = id;
+    opt.textContent = id;
+    modelSelect.appendChild(opt);
+  }
+  modelSelect.value = models.indexOf(currentModel) !== -1 ? currentModel : '';
+  modelSelect.hidden = false;
+}
+
+/* Ask the endpoint which models it serves and offer them by name. */
+async function detectModels(options) {
+  const opts = options || {};
+  const endpoint = endpointInput.value.trim();
+  const apiKey = apiKeyInput.value.trim();
+  if (!endpoint) {
+    if (!opts.quiet) showStatus('Set an endpoint URL first.', 'error');
+    return null;
+  }
+  try { new URL(endpoint); } catch (e) {
+    if (!opts.quiet) showStatus('The endpoint URL is not valid.', 'error');
+    return null;
+  }
+  if (!opts.quiet) showStatus('Looking for models...', 'info');
+  detectBtn.disabled = true;
+  const result = await chrome.runtime.sendMessage({ type: 'cipy:list_models', endpoint: endpoint, apiKey: apiKey }).catch(() => null);
+  detectBtn.disabled = false;
+  if (!result || !result.ok) {
+    modelSelect.hidden = true;
+    modelHint.textContent = '';
+    if (!opts.quiet) showStatus(result && result.error ? result.error : 'Could not list models.', 'error');
+    return null;
+  }
+  probedEndpoint = endpoint;
+  const models = result.models;
+  fillModelSelect(models, modelInput.value.trim());
+  if (models.length === 1) {
+    modelInput.value = models[0];
+    modelSelect.hidden = true;
+    modelHint.textContent = 'One model served.';
+    if (!opts.quiet) showStatus('Found one model, ' + models[0] + '. Save to use it.', 'ok');
+  } else if (models.indexOf(modelInput.value.trim()) !== -1) {
+    modelHint.textContent = models.length + ' models served, yours is among them.';
+    if (!opts.quiet) showStatus('Found ' + models.length + ' models. Your model is served.', 'ok');
+  } else {
+    modelHint.textContent = models.length + ' models served. Pick one below.';
+    if (!opts.quiet) showStatus('Found ' + models.length + ' models. Pick one under Model.', 'ok');
+  }
+  return models;
+}
+
+endpointInput.addEventListener('change', () => {
+  const endpoint = endpointInput.value.trim();
+  if (!endpoint || endpoint === probedEndpoint) return;
+  detectModels({ quiet: true });
+});
+
+modelSelect.addEventListener('change', () => {
+  if (modelSelect.value) modelInput.value = modelSelect.value;
+});
+
+detectBtn.addEventListener('click', () => detectModels());
+
 async function loadState() {
   const saved = await chrome.storage.local.get(['settings', 'quickLanguages']).catch(() => ({}));
   const settings = Object.assign({}, DEFAULTS, saved.settings || {});
@@ -75,6 +149,7 @@ async function loadState() {
   modelInput.value = settings.model;
   apiKeyInput.value = settings.apiKey;
   langInput.value = settings.defaultLanguage;
+  probedEndpoint = settings.endpoint;
   renderQuickLanguages();
 }
 

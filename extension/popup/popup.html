@@ -24,6 +24,11 @@
       <div class="cipy-field">
         <label class="tm-label" for="model">Model</label>
         <input class="tm-input cipy-input-mono" id="model" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. qwen2.5">
+        <select class="tm-select cipy-input-mono" id="model-select" aria-label="Models served by the endpoint" hidden></select>
+        <div class="cipy-model-row">
+          <button class="tm-btn tm-btn--sm" type="button" id="detect-btn">Detect models</button>
+          <span class="cipy-hint" id="model-hint"></span>
+        </div>
       </div>
       <div class="cipy-field">
         <label class="tm-label" for="apiKey">API key (optional)</label>

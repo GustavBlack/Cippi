@@ -61,7 +61,7 @@ Select the text you typed in a text field, right-click, choose "Cippi Translate"
 ### Settings (the Cippi popup)
 
 - **Endpoint URL**: the chat completions endpoint, e.g. `http://127.0.0.1:11434/v1/chat/completions`.
-- **Model**: the model name as your service serves it, e.g. `qwen2.5`. Translations will not run until this is set; the error message will tell you what is missing.
+- **Model**: the model name as your service serves it, e.g. `qwen2.5`. **Detect models** asks the endpoint (its `/models` list) what it serves: one model is filled in automatically, several are offered in a list under the field. Changing the endpoint probes it in the background. If the saved model is no longer served, the next translation fetches the list once, retries with the closest id and remembers it.
 - **API key (optional)**: leave empty for local endpoints.
 - **Default target language**: used for page translations and prefilled in the compose window.
 - **Quick languages**: view and remove them here; they are added from the compose window.

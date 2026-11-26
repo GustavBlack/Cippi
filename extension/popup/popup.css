@@ -23,6 +23,9 @@ body {
 .cipy-field { display: flex; flex-direction: column; gap: 6px; }
 .cipy-field label.tm-label { display: block; }
 .cipy-input-mono { font-family: var(--tm-font-mono); font-size: 12px; }
+.cipy-model-row { display: flex; align-items: center; gap: 8px; }
+.cipy-model-row .tm-btn { flex: none; }
+.cipy-model-row .cipy-hint { flex: 1; min-width: 0; }
 
 .cipy-actions { display: flex; gap: 8px; margin-top: 2px; }
 .cipy-actions .tm-btn { flex: 1; }

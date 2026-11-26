@@ -65,10 +65,17 @@ const pageServer = http.createServer((req, res) => {
   res.end(pageHtml);
 });
 
+let servedModels = ['fake-model-a', 'fake-model-b'];
+
 const apiServer = http.createServer((req, res) => {
   let body = '';
   req.on('data', (c) => { body += c; });
   req.on('end', () => {
+    if (req.method === 'GET' && /\/models$/.test(req.url)) {
+      res.writeHead(200, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ object: 'list', data: servedModels.map((id) => ({ id })) }));
+      return;
+    }
     let data = {};
     try { data = JSON.parse(body); } catch (e) {}
     const messages = data.messages || [];
@@ -235,6 +242,32 @@ async function main() {
     check('compose window opens styled', /"present":true/.test(opened) && /"width":"360px"/.test(opened) && !/"maxHeight":"none"/.test(opened), opened);
     check('result card has Regenerate and a back-translation slot', /"regenerate":true/.test(opened) && /"back":true/.test(opened), opened);
 
+    // Real mouse clicks on the language field and the Add button.
+    const clickOn = async (refExpr) => {
+      const box = await evaluate(extCtx, `(function () { var el = ${refExpr}; if (!el) return null; var r = el.getBoundingClientRect(); return JSON.stringify({ x: r.left + r.width / 2, y: r.top + r.height / 2 }); })()`);
+      if (!box) throw new Error('no element for ' + refExpr);
+      const pt = JSON.parse(box);
+      await send('Input.dispatchMouseEvent', { type: 'mousePressed', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+      await send('Input.dispatchMouseEvent', { type: 'mouseReleased', x: pt.x, y: pt.y, button: 'left', clickCount: 1 });
+      await sleep(120);
+    };
+    await evaluate(extCtx, `root.activeElement && root.activeElement.blur(); closeDropdown(); 'ok'`);
+    await clickOn('root.querySelector(".cipy-combo-input")');
+    const inputFocus = await evaluate(extCtx, `JSON.stringify({ focused: root.activeElement === ui.langInput, open: dropdownOpen })`);
+    check('a click on the language field focuses it and opens the list', /"focused":true/.test(inputFocus) && /"open":true/.test(inputFocus), inputFocus);
+
+    await evaluate(extCtx, `closeDropdown(); root.activeElement && root.activeElement.blur(); 'ok'`);
+    await clickOn("root.querySelector('.cipy-quick-add')");
+    const addState = await evaluate(extCtx, `JSON.stringify({ focused: root.activeElement === ui.langInput, open: dropdownOpen, rows: root.querySelectorAll('.cipy-combo-row').length })`);
+    check('Add focuses the field and opens the list', /"focused":true/.test(addState) && /"open":true/.test(addState) && /"rows":[1-9]/.test(addState), addState);
+
+    // Click the "+" on the first suggestion: it becomes a quick language.
+    await evaluate(extCtx, `chrome.storage.local.set({ quickLanguages: [] }); draft.quickLanguages = []; syncQuickRow(); 'ok'`);
+    await clickOn('root.querySelector(".cipy-combo-add")');
+    await sleep(150);
+    const saved = await evaluate(extCtx, `chrome.storage.local.get(['quickLanguages']).then(function (s) { return JSON.stringify({ stored: s.quickLanguages, chips: root.querySelectorAll('.cipy-quick-chip').length }); })`);
+    check('the suggestion + saves a quick language', /"stored":\[".+"/.test(saved) && !/"chips":0/.test(saved), saved);
+
     // Translate and the back translation.
     await evaluate(extCtx, `draft.tone = 'formal'; syncToneRow(); doTranslate().then(function () { return 'ok'; })`);
     await waitFor('JSON.stringify({ s: draft.status, b: draft.backStatus })', '"s":"done".*"b":"done"');
@@ -264,6 +297,35 @@ async function main() {
     const shotPath = path.join(OUT, 'card.png');
     fs.writeFileSync(shotPath, Buffer.from(shot.data, 'base64'));
     console.log('Screenshot: ' + shotPath);
+
+    // Popup: model discovery lists served ids, a single one is assigned.
+    const extId = await evaluate(extCtx, 'chrome.runtime.id');
+    const popupLoaded = new Promise((resolve) => listeners.push((m) => { if (m.method === 'Page.loadEventFired') resolve(); }));
+    await send('Page.navigate', { url: 'chrome-extension://' + extId + '/popup/popup.html' });
+    await popupLoaded;
+    await sleep(600);
+    let popupCtx = null;
+    for (const c of contexts.values()) {
+      if (c.origin && /^chrome-extension:\/\//.test(c.origin) && c.auxData && c.auxData.type === 'default') popupCtx = c.id;
+    }
+    if (!popupCtx) throw new Error('popup context not found');
+    const multi = await evaluate(popupCtx, `(async function () {
+      endpointInput.value = 'http://127.0.0.1:${API_PORT}/v1/chat/completions';
+      modelInput.value = '';
+      const models = await detectModels({ quiet: true });
+      return JSON.stringify({ models: models, selectHidden: modelSelect.hidden, options: modelSelect.options.length, hint: modelHint.textContent });
+    })()`);
+    check('the popup lists the models an endpoint serves', /"models":\["fake-model-a","fake-model-b"\]/.test(multi) && /"selectHidden":false/.test(multi), multi);
+    const popupShot = await send('Page.captureScreenshot', { format: 'png' });
+    fs.writeFileSync(path.join(OUT, 'popup.png'), Buffer.from(popupShot.data, 'base64'));
+
+    servedModels = ['solo-model'];
+    await sleep(100);
+    const single = await evaluate(popupCtx, `(async function () {
+      const models = await detectModels({ quiet: true });
+      return JSON.stringify({ models: models, model: modelInput.value, selectHidden: modelSelect.hidden });
+    })()`);
+    check('a single served model is filled in automatically', /"model":"solo-model"/.test(single) && /"selectHidden":true/.test(single), single);
 
     ws.close();
   } finally {

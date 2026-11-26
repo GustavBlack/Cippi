@@ -495,7 +495,10 @@ function buildOverlay() {
 /* Overlay interactions                                                */
 /* ------------------------------------------------------------------ */
 function handleOverlayMousedown(e) {
-  if (e.target.closest('.cipy-combo')) e.preventDefault();
+  /* Nothing is prevented inside the combo: the language input must be able
+     to take focus from a plain click. Anywhere else, the dropdown closes. */
+  if (e.target.closest('.cipy-combo')) return;
+  if (dropdownOpen) closeDropdown();
 }
 
 function handleOverlayClick(e) {
@@ -538,10 +541,13 @@ function handleLangFocus() {
   syncDropdown();
 }
 
-function handleLangBlur() {
+function handleLangBlur(e) {
+  /* Focus moving within the overlay (to Add, a suggestion or a tone pill)
+     must not close the dropdown: the click handler reopens it or acts. */
+  if (e.relatedTarget && root.contains(e.relatedTarget)) return;
   setTimeout(() => {
     if (!ui.langInput || !ui.langInput.isConnected) return;
-    if (document.activeElement === ui.langInput) return;
+    if (root.activeElement === ui.langInput) return;
     closeDropdown();
   }, 120);
 }
