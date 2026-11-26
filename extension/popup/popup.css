@@ -1,0 +1,55 @@
+/* Cippi popup: graphite console settings. Shares tokens with the extension UI. */
+
+html, body { height: 100%; }
+body {
+  width: 360px;
+  min-height: 0;
+  margin: 0;
+  background: var(--tm-bg);
+  color: var(--tm-text);
+  font: 400 13px/1.45 var(--tm-font-body);
+}
+
+.cipy-popup { display: flex; flex-direction: column; gap: 14px; padding: 14px 16px 16px; }
+
+.cipy-popup-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+.cipy-brand {
+  font: 500 21px/1.1 var(--tm-font-display);
+  letter-spacing: var(--tm-track-caps);
+  text-transform: uppercase;
+  color: var(--tm-text);
+}
+
+.cipy-field { display: flex; flex-direction: column; gap: 6px; }
+.cipy-field label.tm-label { display: block; }
+.cipy-input-mono { font-family: var(--tm-font-mono); font-size: 12px; }
+
+.cipy-actions { display: flex; gap: 8px; margin-top: 2px; }
+.cipy-actions .tm-btn { flex: 1; }
+.cipy-status { min-height: 0; margin: 0; color: var(--tm-text-dim); }
+.cipy-status.is-ok { color: var(--tm-ok); }
+.cipy-status.is-error { color: var(--tm-error); }
+
+.cipy-quick-section { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--tm-line-soft); }
+.cipy-quick-head { display: flex; align-items: baseline; justify-content: space-between; gap: 8px; }
+.cipy-quick-count { color: var(--tm-text-faint); font: 400 var(--tm-fs-meta) var(--tm-font-mono); }
+.cipy-quick-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.cipy-quick-chip-row {
+  display: inline-flex; align-items: center; gap: 5px;
+  padding: 2px 8px 2px 10px;
+  border: 1px solid var(--tm-line); border-radius: var(--tm-r-pill);
+  background: var(--tm-accent-wash); color: var(--tm-text-dim);
+}
+.cipy-quick-chip-row .name {
+  font: 500 var(--tm-fs-label)/1.3 var(--tm-font-mono);
+  letter-spacing: var(--tm-track-label);
+  text-transform: uppercase;
+  color: var(--tm-text);
+}
+.cipy-quick-x {
+  border: 0; background: none; padding: 0 2px;
+  color: var(--tm-text-faint); cursor: pointer;
+  font: 400 12px/1 var(--tm-font-body);
+}
+.cipy-quick-x:hover { color: var(--tm-error); }
+.cipy-hint { margin: 0; color: var(--tm-text-faint); font-size: 11.5px; line-height: 1.45; }

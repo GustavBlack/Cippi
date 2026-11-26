@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Cippi</title>
+  <link rel="stylesheet" href="../styles/fonts.css">
+  <link rel="stylesheet" href="../styles/tokens.css">
+  <link rel="stylesheet" href="../styles/components.css">
+  <link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <main class="cipy-popup">
+    <header class="cipy-popup-head">
+      <span class="cipy-brand">Cippi</span>
+      <span class="tm-eyebrow">Local translation</span>
+    </header>
+
+    <form id="settings-form" novalidate>
+      <div class="cipy-field">
+        <label class="tm-label" for="endpoint">Endpoint URL</label>
+        <input class="tm-input cipy-input-mono" id="endpoint" type="url" spellcheck="false" autocomplete="off" placeholder="http://127.0.0.1:11434/v1/chat/completions" required>
+      </div>
+      <div class="cipy-field">
+        <label class="tm-label" for="model">Model</label>
+        <input class="tm-input cipy-input-mono" id="model" type="text" spellcheck="false" autocomplete="off" placeholder="e.g. qwen2.5">
+      </div>
+      <div class="cipy-field">
+        <label class="tm-label" for="apiKey">API key (optional)</label>
+        <input class="tm-input cipy-input-mono" id="apiKey" type="password" autocomplete="off" placeholder="Leave empty for local endpoints">
+      </div>
+      <div class="cipy-field">
+        <label class="tm-label" for="defaultLanguage">Default target language</label>
+        <input class="tm-input" id="defaultLanguage" type="text" list="lang-datalist" spellcheck="false" autocomplete="off" placeholder="e.g. English">
+        <datalist id="lang-datalist"></datalist>
+      </div>
+
+      <div class="cipy-quick-section">
+        <div class="cipy-quick-head">
+          <span class="tm-label">Quick languages</span>
+          <span class="cipy-quick-count" id="quick-count">0 saved</span>
+        </div>
+        <div class="cipy-quick-chips" id="quick-chips"></div>
+        <p class="cipy-hint">Add languages from the compose window and they appear above the language field there.</p>
+      </div>
+
+      <div class="cipy-actions">
+        <button class="tm-btn tm-btn--primary" type="submit">Save</button>
+        <button class="tm-btn" type="button" id="test-btn">Test connection</button>
+      </div>
+      <p class="tm-hint cipy-status" id="status" hidden></p>
+    </form>
+  </main>
+  <script src="../content/languages.js"></script>
+  <script src="popup.js"></script>
+</body>
+</html>

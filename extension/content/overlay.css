@@ -1,0 +1,198 @@
+/* Cippi floating window over selected text: layout rules on top of the shared tokens. */
+
+:host {
+  font-family: var(--tm-font-body);
+  color: var(--tm-text);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* The host is a fixed, click-through shell (inline styles on the host). The
+   overlay itself is positioned by JS in viewport coordinates. */
+
+.cipy-overlay {
+  position: absolute;
+  width: 360px;
+  max-width: calc(100vw - 16px);
+  max-height: 72vh;
+  overflow-y: auto;
+  background: var(--tm-bg-raised);
+  border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r-card);
+  box-shadow: var(--tm-shadow-modal);
+  pointer-events: auto;
+  display: none;
+}
+.cipy-overlay.is-open { display: block; }
+
+.cipy-overlay-head {
+  display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  padding: 12px 14px 0;
+}
+.cipy-eyebrow {
+  margin: 0;
+  color: var(--tm-text-faint);
+  font: 500 var(--tm-fs-micro)/1.4 var(--tm-font-mono);
+  letter-spacing: var(--tm-track-eyebrow);
+  text-transform: uppercase;
+}
+.cipy-close {
+  flex: none;
+  display: grid; place-items: center;
+  width: 26px; height: 26px;
+  border: 0; border-radius: var(--tm-r-pill);
+  background: none; color: var(--tm-text-faint);
+  font: 400 13px/1 var(--tm-font-body); cursor: pointer;
+  transition: background var(--tm-t-fast), color var(--tm-t-fast);
+}
+.cipy-close:hover { background: var(--tm-bg-hover); color: var(--tm-text); }
+.cipy-close:focus-visible { outline: 1px solid var(--tm-focus); outline-offset: 2px; }
+
+/* Quick languages row: four visible slots, wheel-scrolls to the right. */
+.cipy-quick-row {
+  display: flex; gap: 6px; align-items: center;
+  overflow-x: auto;
+  padding: 10px 14px 2px;
+  scrollbar-width: thin;
+  scrollbar-color: var(--tm-line) transparent;
+}
+.cipy-quick-row::-webkit-scrollbar { height: 6px; }
+.cipy-quick-row::-webkit-scrollbar-thumb { border: 1px solid transparent; border-radius: var(--tm-r-pill); background: var(--tm-line) padding-box; }
+.cipy-quick-chip {
+  display: inline-flex; align-items: center; gap: 5px;
+  flex: none; max-width: 100px;
+  padding: 3px 8px 3px 10px;
+  border: 1px solid var(--tm-line); border-radius: var(--tm-r-pill);
+  background: var(--tm-accent-wash); color: var(--tm-text-dim); cursor: pointer;
+  transition: border-color var(--tm-t-fast), color var(--tm-t-fast);
+}
+.cipy-quick-chip:hover { border-color: var(--tm-line-hover); color: var(--tm-text); }
+.cipy-quick-chip:focus-visible { outline: 1px solid var(--tm-focus); outline-offset: 2px; }
+.cipy-quick-chip[aria-pressed="true"] { border-color: var(--tm-focus); color: var(--tm-focus); background: transparent; }
+.cipy-quick-name {
+  font: 500 var(--tm-fs-label)/1.2 var(--tm-font-mono);
+  letter-spacing: var(--tm-track-label);
+  text-transform: uppercase;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.cipy-quick-x {
+  flex: none;
+  border: 0; background: none;
+  padding: 0 1px;
+  color: var(--tm-text-faint);
+  font: 400 11px/1 var(--tm-font-body);
+  cursor: pointer;
+}
+.cipy-quick-x:hover { color: var(--tm-error); }
+.cipy-quick-add {
+  flex: none;
+  padding: 3px 10px;
+  border: 1px dashed var(--tm-line); border-radius: var(--tm-r-pill);
+  background: none; color: var(--tm-text-dim); cursor: pointer;
+  font: 500 var(--tm-fs-label)/1.2 var(--tm-font-mono);
+  letter-spacing: var(--tm-track-label); text-transform: uppercase;
+  transition: border-color var(--tm-t-fast), color var(--tm-t-fast);
+}
+.cipy-quick-add:hover { border-color: var(--tm-line-hover); color: var(--tm-text); }
+
+/* Language field + autocomplete */
+.cipy-lang-field { padding: 8px 14px 0; }
+.cipy-combo { position: relative; }
+.cipy-combo-input { padding-right: 30px; }
+.cipy-combo-chev {
+  position: absolute; right: 10px; top: 50%; transform: translateY(-50%);
+  color: var(--tm-text-faint); pointer-events: none;
+  font-size: 12px;
+}
+.cipy-combo-list {
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; z-index: 30;
+  display: none;
+  list-style: none; margin: 0; padding: 4px;
+  max-height: 216px; overflow-y: auto;
+  background: var(--tm-bg-raised); border: 1px solid var(--tm-line);
+  border-radius: var(--tm-r); box-shadow: var(--tm-shadow-float);
+}
+.cipy-combo-list.is-open { display: block; }
+.cipy-combo-row {
+  display: flex; align-items: stretch; gap: 4px; padding: 0;
+  border-radius: var(--tm-r-sm);
+}
+.cipy-combo-row:hover,
+.cipy-combo-row.is-active { background: var(--tm-bg-hover); }
+.cipy-combo-pick {
+  flex: 1; display: flex; align-items: center; gap: 7px; min-width: 0;
+  padding: 7px 8px; border: 0; background: none; cursor: pointer;
+  color: var(--tm-text); text-align: left;
+  font: 400 12.5px/1.3 var(--tm-font-body);
+}
+.cipy-combo-pick:focus-visible { outline: 1px solid var(--tm-focus); outline-offset: 2px; }
+.cipy-combo-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cipy-combo-add {
+  flex: none; align-self: center;
+  width: 24px; height: 24px;
+  border: 1px solid transparent; border-radius: 50%;
+  background: none; color: var(--tm-text-faint); cursor: pointer;
+  font: 400 14px/1 var(--tm-font-body);
+  transition: border-color var(--tm-t-fast), color var(--tm-t-fast);
+}
+.cipy-combo-add:hover { border-color: var(--tm-line); color: var(--tm-text); }
+.cipy-combo-add:focus-visible { outline: 1px solid var(--tm-focus); outline-offset: 1px; }
+
+/* Tone pills + native toggle on the right */
+.cipy-tone-row {
+  display: flex; align-items: center; gap: 6px;
+  padding: 12px 14px 2px;
+}
+.cipy-tone-btn {
+  flex: 1;
+  display: inline-flex; align-items: center; justify-content: center;
+  padding: 7px 8px;
+  border: 1px solid var(--tm-line); border-radius: var(--tm-r-pill);
+  background: transparent; color: var(--tm-text-dim); cursor: pointer;
+  font: 500 12px/1.3 var(--tm-font-body);
+  transition: background var(--tm-t-fast), color var(--tm-t-fast), border-color var(--tm-t-fast);
+}
+.cipy-tone-btn:hover { background: var(--tm-bg-hover); color: var(--tm-text); }
+.cipy-tone-btn:focus-visible { outline: 1px solid var(--tm-focus); outline-offset: 2px; }
+.cipy-tone-btn[aria-pressed="true"] {
+  background: var(--tm-accent); border-color: var(--tm-accent); color: var(--tm-accent-ink); font-weight: 600;
+}
+.cipy-native-wrap { display: inline-flex; align-items: center; margin-left: auto; }
+.cipy-native-switch { font-size: 10.5px; }
+
+/* Primary action + status */
+.cipy-translate-wrap { padding: 12px 14px 2px; }
+.cipy-translate { width: 100%; }
+.cipy-status {
+  margin: 6px 14px 0;
+  color: var(--tm-error);
+  font: 400 11.5px/1.45 var(--tm-font-body);
+}
+.cipy-status.is-info { color: var(--tm-text-dim); }
+
+/* Result */
+.cipy-result { display: none; border-top: 1px solid var(--tm-line-soft); padding: 12px 14px 14px; }
+.cipy-result.is-open { display: block; }
+.cipy-result-head { margin-bottom: 8px; }
+.cipy-result-body {
+  max-height: 170px; overflow-y: auto;
+  white-space: pre-wrap; word-break: break-word;
+  padding: 10px 12px;
+  border: 1px solid var(--tm-line-soft); border-radius: var(--tm-r);
+  background: var(--tm-bg-sunken); color: var(--tm-text);
+  font: 400 13px/1.55 var(--tm-font-body);
+}
+.cipy-result-actions { display: flex; gap: 8px; margin-top: 10px; }
+.cipy-result-actions .tm-btn { flex: 1; }
+
+/* Toast */
+.cipy-toast { pointer-events: none; }
+.cipy-toast.has-action { pointer-events: auto; }
+.cipy-toast .cipy-toast-undo {
+  margin-left: 10px;
+  padding: 2px 10px;
+  border: 1px solid var(--tm-line); border-radius: var(--tm-r-pill);
+  background: none; color: var(--tm-text); cursor: pointer;
+  font: 400 11px/1.4 var(--tm-font-mono);
+}
+.cipy-toast .cipy-toast-undo:hover { border-color: var(--tm-line-hover); }
+.cipy-toast .cipy-toast-undo:focus-visible { outline: 1px solid var(--tm-focus); outline-offset: 2px; }

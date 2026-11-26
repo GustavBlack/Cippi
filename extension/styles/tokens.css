@@ -1,0 +1,269 @@
+/* Graphite console: design tokens. Static variables used by the extension UI. */
+:root,
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  /* ---- Surfaces: one neutral charcoal; panels lift by a single shade ---- */
+  --tm-bg: #141414;            /* window floor, top bar, status bar */
+  --tm-bg-alt: #171717;        /* alternate rows, page bands */
+  --tm-bg-raised: #1b1b1b;     /* cards, inputs, inspector, modals */
+  --tm-bg-sunken: #101010;     /* viewers, thumbnails, code blocks, wells */
+  --tm-bg-hover: #232323;      /* hover fills, inline code chips */
+  --tm-accent-wash: #262626;   /* selected row, tag chips */
+
+  /* ---- Lines: hairlines only ---- */
+  --tm-line: #2c2c2c;          /* input borders, table head rule, outlines */
+  --tm-line-soft: #222222;     /* panel dividers, row rules, card borders */
+  --tm-line-hover: #5f5c57;    /* border on hover for framed media */
+
+  /* ---- Text: off-white, calm grey, quiet tone ---- */
+  --tm-text: #e6e3de;          /* body, titles, values             14.4:1 */
+  --tm-text-dim: #9b978f;      /* secondary, labels, idle tabs      6.3:1 */
+  --tm-text-faint: #6f6b64;    /* meta, eyebrows, counts, icons     3.5:1 */
+  --tm-text-disabled: #4a4741; /* disabled only, never information        */
+
+  /* ---- Accent: light and neutral, never a hue ---- */
+  --tm-accent: #e6e3de;        /* primary pill fill, active underline */
+  --tm-accent-strong: #ffffff; /* primary hover */
+  --tm-accent-ink: #141414;    /* text on accent and on any status fill */
+
+  /* ---- Focus: a quiet sand — the only trace of warmth ---- */
+  --tm-focus: #b5a68c;         /* focus rings, running step, favourites */
+  --tm-selection: rgba(181, 166, 140, 0.28);
+
+  /* ---- Status: desaturated, each with a tinted well ---- */
+  --tm-ok: #8db592;    --tm-ok-bg: #171e18;    --tm-ok-line: #2e4232;
+  --tm-warn: #c9b07e;  --tm-warn-bg: #1f1c15;  --tm-warn-line: #463d2a;
+  --tm-error: #c9827a; --tm-error-bg: #211716; --tm-error-line: #482c29;
+  --tm-error-strong: #d99189;                 /* danger button hover */
+
+  /* Status dots for diagnostics: dimmer than the status text on purpose */
+  --tm-dot-ok: #5f7a63;
+  --tm-dot-error: #8a524c;
+  --tm-dot-pending: #85795f;
+
+  /* ---- Signal hues: one per distinct action family, used sparingly ---- */
+  --tm-signal-a: #a8c49a;      /* an alternate primary ("Open", "Go to") */
+  --tm-signal-a-strong: #bed6b1;
+  --tm-signal-b: #d9894a;      /* one special feature's mark (a gallery) */
+  --tm-signal-b-strong: #eba26a;
+
+  /* ---- Highlights (text marking; translucent on text) ---- */
+  --tm-hl-sand: rgba(201, 176, 126, 0.30);
+  --tm-hl-sage: rgba(141, 181, 146, 0.30);
+  --tm-hl-brick: rgba(201, 130, 122, 0.30);
+  --tm-hl-slate: rgba(143, 166, 181, 0.30);
+  --tm-hl-heather: rgba(169, 155, 176, 0.30);
+
+  /* ---- Data visualisation: ordered series, then neutral for "other" ---- */
+  --tm-viz-1: #b5a68c;  /* sand    */
+  --tm-viz-2: #8db592;  /* sage    */
+  --tm-viz-3: #c9827a;  /* brick   */
+  --tm-viz-4: #8fa6b5;  /* slate — data only, never UI chrome */
+  --tm-viz-5: #d9894a;  /* clay    */
+  --tm-viz-6: #a99bb0;  /* heather */
+  --tm-viz-other: #6f6b64;
+  --tm-viz-grid: #222222;
+  --tm-viz-axis: #2c2c2c;
+
+  /* ---- Session marks: the eight labels a user gives a session
+          (STYLE-GUIDE §3.11). A mark is a label, not a status and not a
+          series: one hue each, the same hue in both themes. Marks are
+          exempt from §3.10 rule 5's 50 % ceiling (up to ~76 %): a tag is
+          how a session is found in a long list, so it must be seen at
+          rest (the maintainer's request of 2026-11-24). ---- */
+  --tm-mark-sand: hsl(48 64% 64%);
+  --tm-mark-sage: hsl(92 62% 54%);
+  --tm-mark-brick: hsl(2 64% 63%);
+  --tm-mark-slate: hsl(160 56% 52%);    /* the green of weathered slate, not a blue-grey */
+  --tm-mark-clay: hsl(24 76% 57%);
+  --tm-mark-heather: hsl(282 54% 66%);
+  --tm-mark-stone: hsl(334 60% 68%);    /* a rose */
+  --tm-mark-ink: var(--tm-text);
+
+  /* ---- Depth: only things that float cast a shadow ---- */
+  --tm-shadow-figure: 0 10px 32px rgba(0, 0, 0, 0.35);
+  --tm-shadow-float: 0 12px 32px rgba(0, 0, 0, 0.50);
+  --tm-shadow-modal: 0 18px 48px rgba(0, 0, 0, 0.50);
+  --tm-backdrop: rgba(0, 0, 0, 0.60);
+  --tm-backdrop-media: rgba(0, 0, 0, 0.72);
+  --tm-checker: repeating-conic-gradient(#2a2a2a 0 25%, #1f1f1f 0 50%) 50% / 12px 12px;
+}
+
+/* ---- Type, shape, space, motion: identical in both modes ---- */
+:root {
+  --tm-font-display: "Saira Condensed", "Bahnschrift SemiCondensed", "Arial Narrow", "Segoe UI", sans-serif;
+  --tm-font-body: "Inter", "Inter Variable", "Segoe UI", system-ui, -apple-system, sans-serif;
+  --tm-font-mono: "JetBrains Mono", "JetBrains Mono Variable", "Cascadia Mono", Consolas, ui-monospace, monospace;
+
+  /* Interface sizes (px). Nothing below 10px. */
+  --tm-fs-micro: 10px;     /* eyebrows, keyed chips, tiny badges   */
+  --tm-fs-label: 10.5px;   /* field labels, status bar, counts      */
+  --tm-fs-meta: 11px;      /* mono meta, captions, tab meta         */
+  --tm-fs-small: 12px;     /* dense rows, hints, small buttons      */
+  --tm-fs-body: 13px;      /* tool UI body                          */
+  --tm-fs-doc: 14.5px;     /* documentation body                    */
+  --tm-fs-lede: 16px;      /* lede paragraphs                       */
+  --tm-fs-read: 17px;      /* long-form reading                     */
+  /* Display (Saira Condensed) */
+  --tm-fs-tab: 14px;       /* tabs, rail items, brand (500, caps)   */
+  --tm-fs-d5: 17px;        /* result and notice titles (500)        */
+  --tm-fs-d4: 21px;        /* panel and modal titles (300 / 500)    */
+  --tm-fs-d3: 23px;        /* section heads (500)                   */
+  --tm-fs-d2: 32px;        /* page sections (300)                   */
+  --tm-fs-d1: 46px;        /* page title (300)                      */
+  --tm-fs-hero: clamp(44px, 6.2vw, 76px); /* website hero only (300) */
+
+  --tm-lh-tight: 1.15;
+  --tm-lh-ui: 1.45;
+  --tm-lh-doc: 1.6;
+  --tm-lh-read: 1.65;
+
+  --tm-track-caps: 0.06em;    /* uppercase display: tabs, brand       */
+  --tm-track-label: 0.08em;   /* mono labels                          */
+  --tm-track-eyebrow: 0.12em; /* mono eyebrows                        */
+
+  /* Spacing: a 2px grid; these steps cover everything */
+  --tm-s2: 2px;  --tm-s4: 4px;  --tm-s6: 6px;  --tm-s8: 8px;
+  --tm-s10: 10px; --tm-s12: 12px; --tm-s14: 14px; --tm-s16: 16px;
+  --tm-s20: 20px; --tm-s24: 24px; --tm-s28: 28px; --tm-s32: 32px;
+  --tm-s40: 40px; --tm-s44: 44px; --tm-s64: 64px; --tm-s96: 96px;
+
+  /* Shape */
+  --tm-r-xs: 4px;      /* inline code, kbd, plates                */
+  --tm-r-sm: 6px;      /* tree rows, small inputs, menus items     */
+  --tm-r: 8px;         /* inputs, record rows, notices             */
+  --tm-r-card: 10px;   /* cards, tables, tiles, modals, figures    */
+  --tm-r-lg: 12px;     /* large surfaces, website panels           */
+  --tm-r-pill: 999px;  /* buttons, chips, segments, toggles        */
+
+  /* Motion */
+  --tm-t-fast: 120ms;   /* hover, colour, chevrons */
+  --tm-t-switch: 140ms; /* switch knobs            */
+  --tm-t-fade: 160ms;   /* toasts, overlays        */
+  --tm-t-slide: 260ms;  /* carousels, drawers      */
+  --tm-ease: ease;
+
+  /* The beacon's ripple, on a row of a session list (STYLE-GUIDE §8.1).
+     --tm-beacon-ripple-end is the point of a cycle where the ring has grown
+     and faded; a keyframe selector takes no variable, so the keyframes
+     repeat its value. */
+  --tm-beacon-ripple-size: 8px;
+  --tm-beacon-ripple-line: 1.5px;
+  --tm-beacon-ripple-from: 0.7;
+  --tm-beacon-ripple-scale: 2.6;
+  --tm-beacon-ripple-end: 70%;
+  --tm-beacon-ripple-ease: cubic-bezier(0.16, 1, 0.3, 1);
+  --tm-t-beacon-rest: 2.6s; /* one cycle on the open session    */
+  --tm-t-beacon-work: 1.6s; /* one cycle while a session works  */
+
+  /* Layout */
+  --tm-topbar-h: 40px;      /* tools; docs sites use 46px */
+  --tm-rail-w: 260px;       /* outliner / table of contents */
+  --tm-rail-narrow-w: 148px;/* page rail with short names */
+  --tm-inspector-w: 340px;  /* details panel */
+  --tm-measure: 70ch;       /* reading column */
+  --tm-doc-max: 920px;      /* documentation column */
+  --tm-site-max: 1160px;    /* website content */
+}
+
+/* ---- Light: greige paper, ink chrome, tan links ---- */
+[data-theme="light"] {
+  color-scheme: light;
+
+  --tm-bg: #ece9e2;
+  --tm-bg-alt: #e4e1d9;
+  --tm-bg-raised: #f4f2ec;
+  --tm-bg-sunken: #e2dfd7;
+  --tm-bg-hover: #e6e3db;
+  --tm-accent-wash: #dedad1;
+
+  --tm-line: #c6c1b5;
+  --tm-line-soft: #d8d4ca;
+  --tm-line-hover: #a8a295;
+
+  --tm-text: #201f1b;          /* 13.6:1 */
+  --tm-text-dim: #55524c;      /*  6.4:1 */
+  --tm-text-faint: #837f77;    /*  3.3:1 */
+  --tm-text-disabled: #b0aca2;
+
+  --tm-accent: #201f1b;
+  --tm-accent-strong: #000000;
+  --tm-accent-ink: #f4f2ec;
+
+  --tm-focus: #6e6144;
+  --tm-selection: rgba(110, 97, 68, 0.22);
+
+  --tm-ok: #3f6b47;    --tm-ok-bg: #e1e7dc;    --tm-ok-line: #b5c7b1;
+  --tm-warn: #7a5f22;  --tm-warn-bg: #ede4cf;  --tm-warn-line: #d2bf94;
+  --tm-error: #984a42; --tm-error-bg: #f1e0dc; --tm-error-line: #dbb2ab;
+  --tm-error-strong: #7f3c35;
+
+  --tm-dot-ok: #6f9a76;
+  --tm-dot-error: #b06a62;
+  --tm-dot-pending: #a8996f;
+
+  --tm-signal-a: #4c6b3f;
+  --tm-signal-a-strong: #3d5833;
+  --tm-signal-b: #9c5220;
+  --tm-signal-b-strong: #84441a;
+
+  --tm-hl-sand: rgba(158, 124, 52, 0.30);
+  --tm-hl-sage: rgba(96, 128, 88, 0.30);
+  --tm-hl-brick: rgba(168, 94, 86, 0.28);
+  --tm-hl-slate: rgba(94, 122, 148, 0.26);
+  --tm-hl-heather: rgba(122, 102, 148, 0.26);
+
+  --tm-viz-1: #6e6144;
+  --tm-viz-2: #3f6b47;
+  --tm-viz-3: #984a42;
+  --tm-viz-4: #4f6577;
+  --tm-viz-5: #9c5220;
+  --tm-viz-6: #6b5a78;
+  --tm-viz-other: #837f77;
+  --tm-viz-grid: #d8d4ca;
+  --tm-viz-axis: #c6c1b5;
+
+  /* Ink follows --tm-text, so it needs no line here. Clay is its own
+     value now, no longer --tm-viz-5. */
+  --tm-mark-sand: hsl(46 64% 28%);
+  --tm-mark-sage: hsl(98 60% 28%);
+  --tm-mark-brick: hsl(356 64% 40%);
+  --tm-mark-slate: hsl(164 60% 26%);
+  --tm-mark-clay: hsl(24 76% 37%);
+  --tm-mark-heather: hsl(282 52% 40%);
+  --tm-mark-stone: hsl(334 60% 43%);
+
+  --tm-shadow-figure: 0 10px 30px rgba(58, 52, 40, 0.14);
+  --tm-shadow-float: 0 12px 32px rgba(58, 52, 40, 0.18);
+  --tm-shadow-modal: 0 18px 48px rgba(58, 52, 40, 0.22);
+  --tm-backdrop: rgba(32, 31, 27, 0.38);
+  --tm-backdrop-media: rgba(20, 20, 20, 0.80);
+  --tm-checker: repeating-conic-gradient(#d6d2c8 0 25%, #e6e3db 0 50%) 50% / 12px 12px;
+}
+
+/* ---- Optional: follow the OS with <html data-theme="auto"> ---- */
+@media (prefers-color-scheme: light) {
+  [data-theme="auto"] {
+    color-scheme: light;
+    --tm-bg: #ece9e2; --tm-bg-alt: #e4e1d9; --tm-bg-raised: #f4f2ec; --tm-bg-sunken: #e2dfd7;
+    --tm-bg-hover: #e6e3db; --tm-accent-wash: #dedad1;
+    --tm-line: #c6c1b5; --tm-line-soft: #d8d4ca; --tm-line-hover: #a8a295;
+    --tm-text: #201f1b; --tm-text-dim: #55524c; --tm-text-faint: #837f77; --tm-text-disabled: #b0aca2;
+    --tm-accent: #201f1b; --tm-accent-strong: #000000; --tm-accent-ink: #f4f2ec;
+    --tm-focus: #6e6144; --tm-selection: rgba(110, 97, 68, 0.22);
+    --tm-ok: #3f6b47; --tm-ok-bg: #e1e7dc; --tm-ok-line: #b5c7b1;
+    --tm-warn: #7a5f22; --tm-warn-bg: #ede4cf; --tm-warn-line: #d2bf94;
+    --tm-error: #984a42; --tm-error-bg: #f1e0dc; --tm-error-line: #dbb2ab; --tm-error-strong: #7f3c35;
+    --tm-dot-ok: #6f9a76; --tm-dot-error: #b06a62; --tm-dot-pending: #a8996f;
+    --tm-signal-a: #4c6b3f; --tm-signal-a-strong: #3d5833; --tm-signal-b: #9c5220; --tm-signal-b-strong: #84441a;
+    --tm-viz-1: #6e6144; --tm-viz-2: #3f6b47; --tm-viz-3: #984a42; --tm-viz-4: #4f6577; --tm-viz-5: #9c5220;
+    --tm-viz-6: #6b5a78; --tm-viz-other: #837f77; --tm-viz-grid: #d8d4ca; --tm-viz-axis: #c6c1b5;
+    --tm-mark-sand: hsl(46 64% 28%); --tm-mark-sage: hsl(98 60% 28%); --tm-mark-brick: hsl(356 64% 40%);
+    --tm-mark-slate: hsl(164 60% 26%); --tm-mark-clay: hsl(24 76% 37%); --tm-mark-heather: hsl(282 52% 40%);
+    --tm-mark-stone: hsl(334 60% 43%);
+    --tm-shadow-figure: 0 10px 30px rgba(58, 52, 40, 0.14); --tm-shadow-float: 0 12px 32px rgba(58, 52, 40, 0.18);
+    --tm-shadow-modal: 0 18px 48px rgba(58, 52, 40, 0.22); --tm-backdrop: rgba(32, 31, 27, 0.38);
+    --tm-checker: repeating-conic-gradient(#d6d2c8 0 25%, #e6e3db 0 50%) 50% / 12px 12px;
+  }
+}

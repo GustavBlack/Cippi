@@ -1,0 +1,111 @@
+# Cippi
+
+Cippi is a Chrome extension that translates text with a locally served chat completions endpoint. Select text on a page and it is translated in place; select text in a text field and a small window opens where you choose the language, the tone and how natural it should sound. Nothing leaves your machine except the text you choose to translate.
+
+Cippi is a homage to the Cippi of Melqart.
+
+## What it does
+
+**Reading something on the web.** Select any text, right-click and choose "Cippi Translate". The selected text is sent to your endpoint as an ordinary chat completion request and replaced in the page with the translation. A toast appears with the result and an Undo button.
+
+**Writing something.** Select the text you just typed in a text field (on social media, in any composer, in any content editable area), right-click and choose "Cippi Translate". A small window appears above the text with:
+
+- **Quick languages**: your most used languages. Add them with the "+" on any suggestion. Up to four are visible at a time; when you have more, scroll to the right with the mouse wheel to reveal them. Click a chip to select that language; its small "x" removes it.
+- **A language field** with semi-autocomplete as you type, plus a "+" on every suggestion to add it to the quick languages.
+- **Tone pills**: Formal, Technical and Casual.
+- **A Sound Native toggle** at the right end of the tone row.
+- **Translate**: when the translation is ready, **Insert** replaces the selection in the text field (the text is applied and the window closes), and **Copy** copies the text to the clipboard.
+
+Every translation, in both modes, is written with the same rules: no em dashes or other LLM-style symbols (asterisks, ellipses, decorative punctuation), humanized writing, and when Sound Native is on in the compose window, the target language is treated as the main consideration so the text sounds native to it.
+
+## How it works
+
+- Right-click a selection and choose "Cippi Translate".
+- Plain page text: sent to the endpoint and replaced on the page, with an Undo button in the toast.
+- Text in a text field (contenteditable, input, textarea): the floating window opens.
+- All network access happens in the background service worker, which holds the endpoint URL, model, optional API key and the default target language from the popup.
+
+## Requirements
+
+- Chrome or a Chromium browser.
+- A local chat completions service exposing an OpenAI-style `POST /v1/chat/completions` endpoint. Examples: Ollama, LM Studio, vLLM. The default endpoint is `http://127.0.0.1:11434/v1/chat/completions` (Ollama's default port).
+
+## Installation
+
+### Load unpacked (recommended for development)
+
+1. Clone this repository.
+2. In Chrome, open `chrome://extensions/`.
+3. Turn on Developer mode in the top right.
+4. Click "Load unpacked" and select the `extension/` folder.
+5. Click the Cippi icon in the toolbar, set the endpoint URL, the model and the default target language, then save.
+
+### Packaged zip
+
+```sh
+python scripts/package.py
+```
+
+This writes `dist/cippi-<version>.zip`. Unpack the zip into a folder, then load that folder unpacked (Chrome loads the extension folder, not the zip itself).
+
+## Usage
+
+### Translating page text
+
+Select text, right-click, choose "Cippi Translate". The selected text is replaced in the page with the translation into your configured target language. The toast shows "Translated to <language>." with an Undo button.
+
+### Adjusting your message
+
+Select the text you typed in a text field, right-click, choose "Cippi Translate". The window appears with your quick languages on top, the language field, the tone pills and the Sound Native toggle. Set the language, pick a tone, toggle Sound Native if you want the text to sound like a native speaker, then press Translate. The translation appears in the window; Insert places it in the text field, replacing the selection. Copy copies it to the clipboard.
+
+### Settings (the Cippi popup)
+
+- **Endpoint URL**: the chat completions endpoint, e.g. `http://127.0.0.1:11434/v1/chat/completions`.
+- **Model**: the model name as your service serves it, e.g. `qwen2.5`. Translations will not run until this is set; the error message will tell you what is missing.
+- **API key (optional)**: leave empty for local endpoints.
+- **Default target language**: used for page translations and prefilled in the compose window.
+- **Quick languages**: view and remove them here; they are added from the compose window.
+- **Test connection**: sends a short text through the endpoint and shows the reply or the error.
+
+## Privacy
+
+Cippi sends text to the endpoint you configure, and to no other service. There is no analytics, no telemetry and no Cippi-owned server. If you run your endpoint locally, no text leaves your machine.
+
+## Development
+
+```
+extension/           the extension (load this folder unpacked)
+  manifest.json      MV3 manifest
+  background.js      context menu creation and the endpoint call
+  content/           content script: selection tracking, page replace, compose window
+  popup/             settings popup
+  styles/            graphite console tokens and components
+  fonts/             self-hosted fonts (SIL OFL 1.1) and license texts
+scripts/
+  package.py         build the release zip
+  validate.py        static checks on the extension; run before releasing
+  make_icons.py      regenerate the icons
+  test_background.js prompt and error-path smoke test (requires Node)
+```
+
+No build tooling, no npm, no Node required to use the extension.
+
+Checks:
+
+```sh
+python scripts/validate.py
+python scripts/package.py
+node scripts/test_background.js
+```
+
+## Releases
+
+`python scripts/package.py` writes a zip under `dist/` with the manifest at the zip root. To publish, tag the commit with the version from `extension/manifest.json`, upload the zip to a GitHub release for the repository, and attach the zip as the release asset.
+
+## Contributing
+
+Contributions are not accepted at this time. If you find a problem or have a suggestion, contact the author directly instead of opening a pull request. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
+## License
+
+Released under the MIT License. See [LICENSE](LICENSE).
