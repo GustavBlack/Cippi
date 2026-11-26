@@ -206,7 +206,7 @@ async function main() {
     await sleep(200);
     const pageSel = await evaluate(extCtx, 'snapshotSelection(); JSON.stringify(lastSelection && { kind: lastSelection.kind, text: lastSelection.text, range: Boolean(lastSelection.range) })');
     check('page text selection is captured with a range', /"kind":"page"/.test(pageSel) && /quick brown fox/.test(pageSel) && /"range":true/.test(pageSel), pageSel);
-    check('mismatched context-menu text is rejected', (await evaluate(extCtx, `Boolean(resolveContextSelection('completely different text'))`)) === false);
+    check('differing menu text falls back to the captured selection', (await evaluate(extCtx, `Boolean(resolveContextSelection('completely different text'))`)) === true);
     check('matching context-menu text resolves the selection', (await evaluate(extCtx, `resolveContextSelection('the quick brown fox jumps over the lazy dog').kind`)) === 'page');
 
     // The page flow, then Undo from the toast.

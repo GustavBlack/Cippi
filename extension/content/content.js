@@ -232,14 +232,29 @@ document.addEventListener('selectionchange', snapshotSelection, true);
 document.addEventListener('mouseup', snapshotSelection, true);
 document.addEventListener('contextmenu', snapshotSelection, true);
 
-/* Which selection does this context-menu click mean? The remembered one only
-   if the browser's own selectionText agrees, otherwise a fresh snapshot. */
+/* Which selection does this context-menu click mean? Our own snapshot from the
+   last selection event wins; the menu's selectionText is used to pick between
+   candidates when it agrees, never to throw a good snapshot away. */
 function resolveContextSelection(selectionText) {
   const expected = normalizeSelectionText(selectionText);
-  const matches = (s) => !s || !expected || normalizeSelectionText(s.text) === expected;
-  if (selectionFresh() && matches(lastSelection)) return lastSelection;
+  const matches = (s) => Boolean(s) && (!expected || normalizeSelectionText(s.text) === expected);
+  if (matches(lastSelection)) return lastSelection;
   snapshotSelection();
-  if (selectionFresh() && matches(lastSelection)) return lastSelection;
+  if (matches(lastSelection)) return lastSelection;
+  if (selectionFresh() && lastSelection) {
+    try {
+      console.info('[Cippi] menu selection text did not match; using the captured selection.',
+        { menu: expected.slice(0, 80), captured: normalizeSelectionText(lastSelection.text).slice(0, 80) });
+    } catch (e) {}
+    return lastSelection;
+  }
+  try {
+    console.info('[Cippi] no selection found for the context menu.', {
+      menu: expected.slice(0, 80),
+      stored: lastSelection ? normalizeSelectionText(lastSelection.text).slice(0, 80) : null,
+      fresh: selectionFresh()
+    });
+  } catch (e) {}
   return null;
 }
 
@@ -888,7 +903,9 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (overlayOpen) return false;
   const sel = resolveContextSelection(msg.selectionText);
   if (!sel) {
-    showToast('Select some text first.', { kind: 'error', timeout: 4500 });
+    /* Every frame gets the message; only the one holding the selection can
+       act. A frame without it stays quiet instead of toasting over the page. */
+    if (window === window.top) showToast('Select some text first.', { kind: 'error', timeout: 4500 });
     return false;
   }
   lastSelection = sel;
@@ -896,3 +913,7 @@ chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   openOverlay();
   return false;
 });
+
+try {
+  console.info('[Cippi] content script ' + chrome.runtime.getManifest().version + ' ready');
+} catch (e) {}
