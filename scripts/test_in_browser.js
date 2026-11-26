@@ -216,6 +216,41 @@ async function main() {
     check('differing menu text falls back to the captured selection', (await evaluate(extCtx, `Boolean(resolveContextSelection('completely different text'))`)) === true);
     check('matching context-menu text resolves the selection', (await evaluate(extCtx, `resolveContextSelection('the quick brown fox jumps over the lazy dog').kind`)) === 'page');
 
+    // Keyboard shortcut: no selectionText, so the live selection decides.
+    const hot = await evaluate(extCtx, `resolveContextSelection('').kind`);
+    check('the shortcut acts on the live page selection', hot === 'page', hot);
+    await evaluate(pageCtx, `window.getSelection().removeAllRanges(); ''`);
+    const hotNone = await evaluate(extCtx, `Boolean(resolveContextSelection(''))`);
+    check('the shortcut with nothing selected resolves nothing', hotNone === false, hotNone);
+
+    // The real chord, typed at the page: ctrl(2) + alt(1) + shift(8) = 11.
+    const pressHotkey = async () => {
+      const key = { modifiers: 11, key: 'C', code: 'KeyC', windowsVirtualKeyCode: 67, nativeVirtualKeyCode: 67 };
+      await send('Input.dispatchKeyEvent', { type: 'rawKeyDown', ...key });
+      await send('Input.dispatchKeyEvent', { type: 'keyUp', ...key });
+    };
+    const selectP = `(function () { var p = document.getElementById('p'); var r = document.createRange(); r.selectNodeContents(p); var s = window.getSelection(); s.removeAllRanges(); s.addRange(r); return ''; })()`;
+    await evaluate(pageCtx, selectP);
+    await sleep(150);
+    await pressHotkey();
+    let byKey = '';
+    for (let i = 0; i < 20; i += 1) {
+      byKey = await evaluate(pageCtx, `document.getElementById('p').textContent`);
+      if (/Hallo/.test(byKey)) break;
+      await sleep(150);
+    }
+    check('Ctrl+Alt+Shift+C translates the page selection', /Hallo/.test(byKey), byKey);
+    await evaluate(extCtx, `(function () { var b = toastElRef && toastElRef.querySelector('.cipy-toast-undo'); if (b) b.click(); hideToast(); return ''; })()`);
+    await sleep(200);
+    await evaluate(pageCtx, `window.getSelection().removeAllRanges(); ''`);
+    await pressHotkey();
+    await sleep(300);
+    const untouched = await evaluate(pageCtx, `document.getElementById('p').textContent`);
+    const closed = await evaluate(extCtx, `JSON.stringify({ open: overlayOpen })`);
+    check('the chord leaves the page alone without a selection', /quick brown fox/.test(untouched) && /"open":false/.test(closed), untouched + ' ' + closed);
+    await evaluate(pageCtx, selectP);
+    await sleep(150);
+
     // The page flow, then Undo from the toast.
     await evaluate(extCtx, `translatePageSelection().then(function () { return 'ok'; })`);
     const replaced = await evaluate(pageCtx, `document.getElementById('p').textContent`);
@@ -232,6 +267,12 @@ async function main() {
     await sleep(150);
     const fieldSnap = await evaluate(extCtx, 'snapshotSelection(); JSON.stringify(lastSelection && { kind: lastSelection.kind, text: lastSelection.text })');
     check('input selection is captured from the focused field', /"kind":"field"/.test(fieldSnap) && /"text":"Hello"/.test(fieldSnap), fieldSnap);
+    check('the shortcut works on a field selection too', (await evaluate(extCtx, `resolveContextSelection('').kind`)) === 'field');
+    await pressHotkey();
+    await sleep(500);
+    const keyField = await evaluate(extCtx, `JSON.stringify({ open: overlayOpen, kind: draft && draft.kind })`);
+    check('Ctrl+Alt+Shift+C opens the window for a field selection', /"open":true/.test(keyField) && /"kind":"field"/.test(keyField), keyField);
+    await evaluate(extCtx, `closeOverlay(); 'ok'`);
 
     // Compose window.
     const opened = await evaluate(extCtx, `openOverlay().then(function () {

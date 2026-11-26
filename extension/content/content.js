@@ -188,16 +188,12 @@ function liveRangeFor(text) {
   return sel.getRangeAt(0).cloneRange();
 }
 
-function snapshotSelection() {
-  if (overlayOpen) return;
+/* Reads the selection as it is right now. Returns null when there is none. */
+function readSelection() {
   const field = fieldSelectionFor(document.activeElement);
-  if (field) { lastSelection = field; lastSelectionAt = Date.now(); return; }
+  if (field) return field;
   const sel = window.getSelection();
-  /* A collapsed selection does not clear the snapshot: opening the browser's
-     context menu, or clicking one of its items, can collapse the page
-     selection before our message arrives. A new selection replaces it, and
-     the context menu's own selectionText is checked against it. */
-  if (!sel || sel.rangeCount < 1 || sel.isCollapsed) return;
+  if (!sel || sel.rangeCount < 1 || sel.isCollapsed) return null;
   const range = sel.getRangeAt(0);
   const editableRoot = findEditableRoot(range);
   let text = '', start = null, end = null, kind;
@@ -216,8 +212,8 @@ function snapshotSelection() {
     text = range.toString();
     kind = 'page';
   }
-  if (!text || !text.trim()) return;
-  lastSelection = {
+  if (!text || !text.trim()) return null;
+  return {
     text: text,
     editableRoot: editableRoot,
     range: kind === 'field' ? null : range.cloneRange(),
@@ -225,19 +221,58 @@ function snapshotSelection() {
     end: end,
     kind: kind
   };
+}
+
+function rememberSelection(rec) {
+  lastSelection = rec;
   lastSelectionAt = Date.now();
+}
+
+function snapshotSelection() {
+  if (overlayOpen) return;
+  /* A collapsed selection does not clear the snapshot: opening the browser's
+     context menu, or clicking one of its items, can collapse the page
+     selection before our message arrives. A new selection replaces it, and
+     the context menu's own selectionText is checked against it. */
+  const rec = readSelection();
+  if (rec) rememberSelection(rec);
 }
 
 document.addEventListener('selectionchange', snapshotSelection, true);
 document.addEventListener('mouseup', snapshotSelection, true);
 document.addEventListener('contextmenu', snapshotSelection, true);
 
-/* Which selection does this context-menu click mean? Our own snapshot from the
-   last selection event wins; the menu's selectionText is used to pick between
-   candidates when it agrees, never to throw a good snapshot away. */
+/* Ctrl+Alt+Shift+C. Chrome refuses that chord as a manifest command: any
+   suggested key mixing Ctrl and Alt is invalid (Ctrl+Alt is AltGr on
+   Windows). It is read from the page instead, and only when text is
+   selected, so a key that produces a character still works. */
+function hotkeyHandler(e) {
+  if (overlayOpen || e.repeat) return;
+  if (!e.ctrlKey || !e.altKey || !e.shiftKey) return;
+  if (e.code !== 'KeyC' && String(e.key || '').toLowerCase() !== 'c') return;
+  const rec = readSelection();
+  if (!rec) return;
+  e.preventDefault();
+  e.stopPropagation();
+  rememberSelection(rec);
+  if (rec.kind === 'page') translatePageSelection();
+  else openOverlay();
+}
+document.addEventListener('keydown', hotkeyHandler, true);
+
+/* Which selection does this click (or keypress) mean? Our own snapshot from
+   the last selection event wins; the menu's selectionText is used to pick
+   between candidates when it agrees, never to throw a good snapshot away.
+   A keyboard shortcut arrives without selectionText, so it only counts when
+   the page holds a selection at that moment. */
 function resolveContextSelection(selectionText) {
   const expected = normalizeSelectionText(selectionText);
-  const matches = (s) => Boolean(s) && (!expected || normalizeSelectionText(s.text) === expected);
+  if (!expected) {
+    const live = readSelection();
+    if (live) rememberSelection(live);
+    return live;
+  }
+  const matches = (s) => Boolean(s) && normalizeSelectionText(s.text) === expected;
   if (matches(lastSelection)) return lastSelection;
   snapshotSelection();
   if (matches(lastSelection)) return lastSelection;

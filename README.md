@@ -6,9 +6,9 @@ Cippi is a homage to the Cippi of Melqart.
 
 ## What it does
 
-**Reading something on the web.** Select any text, right-click and choose "Cippi Translate". The selected text is sent to your endpoint as an ordinary chat completion request and replaced in the page with the translation. A toast appears with the result and an Undo button.
+**Reading something on the web.** Select any text, right-click and choose "Cippi Translate" (or press Ctrl+Alt+Shift+C). The selected text is sent to your endpoint as an ordinary chat completion request and replaced in the page with the translation. A toast appears with the result and an Undo button.
 
-**Writing something.** Select the text you just typed in a text field (on social media, in any composer, in any content editable area), right-click and choose "Cippi Translate". A small window appears above the text with:
+**Writing something.** Select the text you just typed in a text field (on social media, in any composer, in any content editable area), right-click and choose "Cippi Translate" (or press Ctrl+Alt+Shift+C). A small window appears above the text with:
 
 - **Quick languages**: your most used languages. Add them with the "+" on any suggestion. Up to four are visible at a time; when you have more, scroll to the right with the mouse wheel to reveal them. Click a chip to select that language; its small "x" removes it.
 - **A language field** with semi-autocomplete as you type, plus a "+" on every suggestion to add it to the quick languages.
@@ -17,6 +17,10 @@ Cippi is a homage to the Cippi of Melqart.
 - **Translate**: the translation appears in the window. Below it, a **Back translation** shows the result read back into the language you wrote in, so you can check that the meaning held. **Insert** replaces the selection in the text field (the text is applied and the window closes), **Copy** copies the text to the clipboard, and **Regenerate** asks for a fresh wording with the same language, tone and Sound Native setting.
 
 Every translation, in both modes, is written with the same rules: no em dashes or other LLM-style symbols (asterisks, ellipses, decorative punctuation), humanized writing, and when Sound Native is on in the compose window, the target language is treated as the main consideration so the text sounds native to it.
+
+### The keyboard shortcut
+
+With text selected, Ctrl+Alt+Shift+C runs the same flow as the menu item. The extension reads the key from the page rather than registering a Chrome command, because Chrome rejects any manifest shortcut that mixes Ctrl and Alt (on Windows that chord is AltGr). Two consequences: it does not appear in `chrome://extensions/shortcuts`, and it does nothing on browser pages such as `chrome://` or the Web Store, where content scripts cannot run. With nothing selected the chord is left alone.
 
 ## How it works
 
