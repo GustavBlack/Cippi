@@ -16,6 +16,8 @@ const OVERLAY_WIDTH = 360;
 /* State                                                               */
 /* ------------------------------------------------------------------ */
 let lastSelection = null;   /* { text, editableRoot, range, start, end, kind } */
+let lastSelectionAt = 0;
+const SELECTION_TTL = 60000;
 let overlayOpen = false;
 let host = null;            /* fixed host element */
 let root = null;            /* shadow root */
@@ -33,20 +35,38 @@ let activeLang = null;
 async function getOverlayCSS() {
   if (cssCache) return cssCache;
   const base = chrome.runtime.getURL('styles/');
-  const files = ['fonts.css', 'tokens.css', 'components.css', 'overlay.css'];
+  const files = [
+    base + 'tokens.css',
+    base + 'components.css',
+    chrome.runtime.getURL('content/overlay.css')
+  ];
   let css = '';
-  for (const f of files) {
-    const res = await fetch(base + f);
-    if (!res.ok) throw new Error('Could not load style ' + f + '.');
+  for (const url of files) {
+    const res = await fetch(url);
+    if (!res.ok) throw new Error('Could not load style ' + url + '.');
     css += await res.text() + '\n';
   }
-  css = css.split('../fonts/').join(chrome.runtime.getURL('fonts/'));
+  /* The tokens are declared on :root, which matches nothing inside a shadow
+     root. Re-point them at the host so var() resolves in the overlay. */
+  css = css.replace(/:root\b/g, ':host');
   cssCache = css;
   return css;
 }
 
+/* @font-face is document-scoped, so the typefaces are linked into the page
+   head once; the shadow CSS then uses the family names. */
+function ensureFontStylesheet() {
+  if (document.getElementById('cipy-fonts')) return;
+  const link = document.createElement('link');
+  link.id = 'cipy-fonts';
+  link.rel = 'stylesheet';
+  link.href = chrome.runtime.getURL('styles/fonts.css');
+  (document.head || document.documentElement).appendChild(link);
+}
+
 async function ensureHost() {
   if (host && host.isConnected) return root;
+  ensureFontStylesheet();
   host = document.createElement('div');
   host.id = 'cipy-host';
   host.style.cssText = 'position: fixed; left: 0; top: 0; z-index: 2147483647; pointer-events: none; font-family: Inter, "Segoe UI", system-ui, sans-serif; color: #e6e3de;';
@@ -55,6 +75,7 @@ async function ensureHost() {
   try {
     style.textContent = await getOverlayCSS();
   } catch (e) {
+    console.warn('[Cippi] overlay styles could not load:', e);
     style.textContent = ':host { font-family: Inter, "Segoe UI", system-ui, sans-serif; color: #e6e3de; }';
   }
   root.appendChild(style);
@@ -118,8 +139,7 @@ function findEditableRoot(range) {
     const tag = el.tagName;
     if (tag === 'TEXTAREA') return el;
     if (tag === 'INPUT') {
-      const type = (el.getAttribute('type') || 'text').toLowerCase();
-      if (!/^(checkbox|radio|button|file|color|range|image|reset|submit|hidden)$/.test(type)) return el;
+      if (isTextField(el)) return el;
     }
     if (el.matches('[contenteditable]')) {
       const v = el.getAttribute('contenteditable');
@@ -130,10 +150,54 @@ function findEditableRoot(range) {
   return null;
 }
 
+function isTextField(el) {
+  const type = (el.getAttribute('type') || 'text').toLowerCase();
+  return !/^(checkbox|radio|button|file|color|range|image|reset|submit|hidden)$/.test(type);
+}
+
+/* Chrome keeps the selection of an input or textarea out of the document
+   selection, so window.getSelection() says nothing about it. Read it from the
+   focused field instead. */
+function fieldSelectionFor(el) {
+  if (!el || (el.tagName !== 'TEXTAREA' && el.tagName !== 'INPUT')) return null;
+  if (el.tagName === 'INPUT' && !isTextField(el)) return null;
+  const start = el.selectionStart;
+  const end = el.selectionEnd;
+  if (start == null || end == null || end <= start) return null;
+  const text = (el.value || '').slice(start, end);
+  if (!text.trim()) return null;
+  return { text: text, editableRoot: el, range: null, start: start, end: end, kind: 'field' };
+}
+
+function normalizeSelectionText(s) {
+  return String(s || '').replace(/\s+/g, ' ').trim();
+}
+
+function selectionFresh() {
+  return Boolean(lastSelection) && Date.now() - lastSelectionAt < SELECTION_TTL;
+}
+
+/* The live selection's range, but only when it still holds the expected text.
+   Used to recover when the saved range went stale (page re-render) and to
+   replace a range the page detached while its context menu was open. */
+function liveRangeFor(text) {
+  const sel = window.getSelection();
+  if (!sel || sel.rangeCount < 1 || sel.isCollapsed) return null;
+  const liveText = normalizeSelectionText(sel.toString());
+  if (liveText !== normalizeSelectionText(text)) return null;
+  return sel.getRangeAt(0).cloneRange();
+}
+
 function snapshotSelection() {
   if (overlayOpen) return;
+  const field = fieldSelectionFor(document.activeElement);
+  if (field) { lastSelection = field; lastSelectionAt = Date.now(); return; }
   const sel = window.getSelection();
-  if (!sel || sel.rangeCount < 1 || sel.isCollapsed) { lastSelection = null; return; }
+  /* A collapsed selection does not clear the snapshot: opening the browser's
+     context menu, or clicking one of its items, can collapse the page
+     selection before our message arrives. A new selection replaces it, and
+     the context menu's own selectionText is checked against it. */
+  if (!sel || sel.rangeCount < 1 || sel.isCollapsed) return;
   const range = sel.getRangeAt(0);
   const editableRoot = findEditableRoot(range);
   let text = '', start = null, end = null, kind;
@@ -152,26 +216,40 @@ function snapshotSelection() {
     text = range.toString();
     kind = 'page';
   }
-  if (!text || !text.trim()) { lastSelection = null; return; }
+  if (!text || !text.trim()) return;
   lastSelection = {
     text: text,
     editableRoot: editableRoot,
-    range: kind === 'contenteditable' ? range.cloneRange() : null,
+    range: kind === 'field' ? null : range.cloneRange(),
     start: start,
     end: end,
     kind: kind
   };
+  lastSelectionAt = Date.now();
 }
 
 document.addEventListener('selectionchange', snapshotSelection, true);
 document.addEventListener('mouseup', snapshotSelection, true);
+document.addEventListener('contextmenu', snapshotSelection, true);
+
+/* Which selection does this context-menu click mean? The remembered one only
+   if the browser's own selectionText agrees, otherwise a fresh snapshot. */
+function resolveContextSelection(selectionText) {
+  const expected = normalizeSelectionText(selectionText);
+  const matches = (s) => !s || !expected || normalizeSelectionText(s.text) === expected;
+  if (selectionFresh() && matches(lastSelection)) return lastSelection;
+  snapshotSelection();
+  if (selectionFresh() && matches(lastSelection)) return lastSelection;
+  return null;
+}
 
 /* ------------------------------------------------------------------ */
 /* Page translation (replaces the selected text in place)               */
 /* ------------------------------------------------------------------ */
 async function translatePageSelection() {
   const sel = lastSelection;
-  if (!sel || !sel.range) { showToast('Select some text first.', { kind: 'error', timeout: 4500 }); return; }
+  const range = sel ? (liveRangeFor(sel.text) || sel.range) : null;
+  if (!sel || !range) { showToast('Select some text first.', { kind: 'error', timeout: 4500 }); return; }
   const saved = await chrome.storage.local.get(['settings']).catch(() => ({}));
   const lang = (saved.settings && saved.settings.defaultLanguage || '').trim();
   if (!lang) { showToast('Set a default target language in the Cippi popup first.', { kind: 'error', timeout: 6000 }); return; }
@@ -192,10 +270,10 @@ async function translatePageSelection() {
     return;
   }
   try {
-    const original = sel.range.cloneContents();
+    const original = range.cloneContents();
     const node = document.createTextNode(result.text);
-    sel.range.deleteContents();
-    sel.range.insertNode(node);
+    range.deleteContents();
+    range.insertNode(node);
     lastSelection = null;
     showToast('Translated to ' + lang + '.', { kind: 'ok', timeout: 0, undo: () => {
       try { node.parentNode && node.parentNode.replaceChild(original, node); } catch (e) {}
@@ -263,7 +341,9 @@ async function openOverlay() {
   draft = {
     text: lastSelection.text,
     editableRoot: lastSelection.editableRoot,
-    range: lastSelection.range,
+    range: lastSelection.kind === 'contenteditable'
+      ? (liveRangeFor(lastSelection.text) || lastSelection.range)
+      : lastSelection.range,
     start: lastSelection.start,
     end: lastSelection.end,
     kind: lastSelection.kind,
@@ -806,8 +886,13 @@ function copyTranslation(btn) {
 chrome.runtime.onMessage.addListener((msg, sender, sendResponse) => {
   if (!msg || msg.type !== 'cipy:contextmenu') return false;
   if (overlayOpen) return false;
-  if (!lastSelection) { showToast('Select some text first.', { kind: 'error', timeout: 4500 }); return false; }
-  if (lastSelection.kind === 'page') { translatePageSelection(); return false; }
+  const sel = resolveContextSelection(msg.selectionText);
+  if (!sel) {
+    showToast('Select some text first.', { kind: 'error', timeout: 4500 });
+    return false;
+  }
+  lastSelection = sel;
+  if (sel.kind === 'page') { translatePageSelection(); return false; }
   openOverlay();
   return false;
 });

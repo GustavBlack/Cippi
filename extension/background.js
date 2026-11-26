@@ -38,7 +38,10 @@ chrome.runtime.onInstalled.addListener(async () => {
 chrome.contextMenus.onClicked.addListener((info, tab) => {
   if (info.menuItemId !== MENU_ID) return;
   if (!tab || tab.id == null) return;
-  chrome.tabs.sendMessage(tab.id, { type: "cipy:contextmenu" }).catch(() => {});
+  chrome.tabs.sendMessage(tab.id, {
+    type: "cipy:contextmenu",
+    selectionText: info.selectionText || ""
+  }).catch(() => {});
 });
 
 /* ---- prompt construction ---------------------------------------------- */

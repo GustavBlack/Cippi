@@ -86,6 +86,7 @@ scripts/
   validate.py        static checks on the extension; run before releasing
   make_icons.py      regenerate the icons
   test_background.js prompt and error-path smoke test (requires Node)
+  test_in_browser.js end-to-end check in a real Chromium (requires Node 22+)
 ```
 
 No build tooling, no npm, no Node required to use the extension.
@@ -96,7 +97,10 @@ Checks:
 python scripts/validate.py
 python scripts/package.py
 node scripts/test_background.js
+node scripts/test_in_browser.js
 ```
+
+`test_in_browser.js` loads `extension/` unpacked, serves a test page and a fake endpoint, and drives both flows, the translation card, back translation, Regenerate and undo. It looks for Playwright's Chromium first, because branded Google Chrome ignores `--load-extension`; set `CHROME_PATH` to choose a build.
 
 ## Releases
 
