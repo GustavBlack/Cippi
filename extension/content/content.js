@@ -673,8 +673,10 @@ function setLanguage(lang) {
   ui.langInput.value = lang;
   activeLang = null;
   closeDropdown();
+  /* Picking a language ends the search: the field gives up focus so the
+     suggestion list does not reopen (focus would call syncDropdown again). */
+  if (root.activeElement === ui.langInput) ui.langInput.blur();
   syncQuickRow();
-  ui.langInput.focus();
   if (draft.status === 'done') resetResult();
 }
 

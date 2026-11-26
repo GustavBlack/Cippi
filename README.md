@@ -2,7 +2,7 @@
 
 Cippi is a Chrome extension that translates text with a locally served chat completions endpoint. Select text on a page and it is translated in place; select text in a text field and a small window opens where you choose the language, the tone and how natural it should sound. Nothing leaves your machine except the text you choose to translate.
 
-Cippi is a homage to the Cippi of Melqart.
+Cippi is a homage to the Cippi of Melqart. The story behind the name, and why it fits a translation tool, is in [CIPPI-name.md](CIPPI-name.md).
 
 ## What it does
 
@@ -78,6 +78,7 @@ Cippi sends text to the endpoint you configure, and to no other service. There i
 ## Development
 
 ```
+assets/              source artwork for the extension icons
 extension/           the extension (load this folder unpacked)
   manifest.json      MV3 manifest
   background.js      context menu creation and the endpoint call
@@ -88,7 +89,7 @@ extension/           the extension (load this folder unpacked)
 scripts/
   package.py         build the release zip
   validate.py        static checks on the extension; run before releasing
-  make_icons.py      regenerate the icons
+  make_icons.py      regenerate the icons from assets/cippi-icon.png
   test_background.js prompt and error-path smoke test (requires Node)
   test_in_browser.js end-to-end check in a real Chromium (requires Node 22+)
 ```

@@ -72,12 +72,11 @@ for rel in em_dash_files:
     if "—" in text or "–" in text:
         fail(f"em/en dash found in {rel}")
 
-# README (when present)
-readme = ROOT / "README.md"
-if readme.is_file():
-    text = readme.read_text(encoding="utf-8")
-    if "—" in text or "–" in text:
-        fail("em/en dash found in README.md")
+# Repository documents (when present)
+for rel in ("README.md", "CIPPI-name.md", "CONTRIBUTING.md"):
+    doc = ROOT / rel
+    if doc.is_file() and ("—" in doc.read_text(encoding="utf-8") or "–" in doc.read_text(encoding="utf-8")):
+        fail(f"em/en dash found in {rel}")
 
 if errors:
     print("Validation failed:")

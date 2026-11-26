@@ -309,6 +309,12 @@ async function main() {
     const saved = await evaluate(extCtx, `chrome.storage.local.get(['quickLanguages']).then(function (s) { return JSON.stringify({ stored: s.quickLanguages, chips: root.querySelectorAll('.cipy-quick-chip').length }); })`);
     check('the suggestion + saves a quick language', /"stored":\[".+"/.test(saved) && !/"chips":0/.test(saved), saved);
 
+    // Clicking a saved language fills the field and leaves the list closed.
+    const chipLang = await evaluate(extCtx, `root.querySelector('.cipy-quick-chip').getAttribute('data-lang')`);
+    await clickOn("root.querySelector('.cipy-quick-chip')");
+    const afterChip = await evaluate(extCtx, `JSON.stringify({ open: dropdownOpen, focused: root.activeElement === ui.langInput, value: ui.langInput.value })`);
+    check('a quick language closes the list and leaves the field', /"open":false/.test(afterChip) && /"focused":false/.test(afterChip) && afterChip.indexOf('"value":"' + chipLang + '"') !== -1, afterChip + ' expected ' + chipLang);
+
     // Translate and the back translation.
     await evaluate(extCtx, `draft.tone = 'formal'; syncToneRow(); doTranslate().then(function () { return 'ok'; })`);
     await waitFor('JSON.stringify({ s: draft.status, b: draft.backStatus })', '"s":"done".*"b":"done"');
