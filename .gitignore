@@ -16,3 +16,25 @@ Thumbs.db
 
 # Dependencies (not used today)
 node_modules/
+
+# Agent / AI tooling (local only)
+.oni/
+.claude/
+.cursor/
+.cursorrules
+.windsurf/
+.windsurfrules
+.aider*
+.continue/
+.gemini/
+.codex/
+.openai/
+.specstory/
+.mcp.json
+.github/copilot-instructions.md
+AGENTS.md
+CLAUDE.md
+*.prompt
+prompts/
+.llm/
+.ai/
